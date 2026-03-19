@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinBank Mobile App</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{
+  --primary:#FF4500;
+  --secondary:#FF7F50;
+  --bg:#fff;
+  --text:#000;
+  --card-bg:#FFF3E8;
+  --input-bg:#fff;
+}
+[data-theme="dark"]{
+  --bg:#121212;
+  --text:#fff;
+  --card-bg:#1E1E1E;
+  --input-bg:#2C2C2C;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+body{display:flex;justify-content:center;background:#f0f0f0;}
+.app-frame{width:100vw;max-width:420px;height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;color:var(--text);}
+.page{flex:1;display:none;overflow-y:auto;padding:20px;}
+.page.active{display:flex;flex-direction:column;}
+.bottom-nav{display:flex;justify-content:space-around;align-items:center;padding:10px 0;background:var(--bg);border-top:1px solid #ddd;flex-shrink:0;position:relative;}
+.bottom-nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;font-size:12px;color:#555;transition:0.3s;}
+.bottom-nav button.active{color:var(--primary);}
+.bottom-nav button i{font-size:20px;margin-bottom:3px;}
+.section-title{font-weight:bold;font-size:1.2rem;margin:10px 0;color:var(--primary);}
+.card{background:var(--card-bg);padding:15px;border-radius:15px;margin:10px 0;box-shadow:0 4px 10px rgba(0,0,0,0.1);display:flex;align-items:center;justify-content:space-between;transition:0.3s;font-size:1rem;}
+.card:hover{transform:translateY(-3px);box-shadow:0 8px 15px rgba(0,0,0,0.15);}
+.card i{margin-right:10px;color:var(--primary);}
+.big-card{background:linear-gradient(135deg,var(--secondary),var(--primary));color:#fff;border-radius:20px;padding:20px;margin:15px 0;font-size:1rem;display:flex;flex-direction:column;justify-content:space-between;height:180px;}
+.big-card .card-number{letter-spacing:3px;font-size:1.2rem;margin-top:10px;}
+.big-card .balance{font-size:1.5rem;font-weight:bold;margin-top:15px;}
+.big-card .card-type{font-size:1rem;margin-top:5px;}
+.btn{width:100%;padding:12px;margin-top:10px;border-radius:12px;background:var(--primary);color:#fff;font-weight:bold;transition:0.3s;text-align:center;font-size:1rem;cursor:pointer;}
+.btn:hover{background:var(--secondary);transform:scale(1.03);}
+input,textarea{width:100%;padding:10px;margin:5px 0;border-radius:12px;border:1px solid #ccc;font-size:1rem;background:var(--input-bg);color:var(--text);}
+input:focus,textarea:focus{border-color:var(--primary);box-shadow:0 5px 15px rgba(255,69,0,0.2);}
+textarea{resize:none;min-height:80px;}
+.send-receive{display:flex;justify-content:space-between;margin:15px 0;}
+.send-receive button{flex:1;margin:0 5px;padding:12px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;transition:0.3s;font-size:0.9rem;}
+.send-receive button i{margin-right:8px;}
+.send-receive button:hover{background:var(--secondary);transform:scale(1.03);}
+.suggested-amounts{display:flex;justify-content:space-around;margin:10px 0;}
+.suggested-amounts button{flex:1;margin:0 5px;padding:10px;border-radius:12px;background:var(--secondary);color:#fff;font-weight:bold;font-size:1rem;transition:0.3s;}
+.suggested-amounts button:hover{background:var(--primary);transform:scale(1.03);}
+.login-container{display:flex;flex-direction:column;justify-content:center;align-items:center;height:100%;}
+.login-container h1{color:var(--primary);margin-bottom:20px;}
+.theme-toggle{position:absolute;top:10px;right:10px;font-size:1.2rem;cursor:pointer;color:var(--primary);}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--primary);color:#fff;padding:12px 20px;border-radius:12px;display:none;z-index:1000;}
+.back-btn{margin-top:10px;padding:10px;border:none;border-radius:12px;background:#ddd;color:#000;cursor:pointer;}
+.back-btn:hover{background:#bbb;}
+</style>
+</head>
+<body data-theme="light">
+<div class="app-frame">
+
+<!-- Theme toggle -->
+<i class="fas fa-adjust theme-toggle" id="themeToggle" title="Toggle Dark/Light Mode"></i>
+
+<!-- Toast -->
+<div class="toast" id="toast">Payment Sent!</div>
+
+<!-- Login Page -->
+<section id="login" class="page active">
+  <div class="login-container">
+    <h1>FinBank Login</h1>
+    <input type="email" id="loginEmail" placeholder="Email">
+    <input type="password" id="loginPass" placeholder="Password">
+    <button class="btn" id="loginBtn">Login</button>
+  </div>
+</section>
+
+<!-- Dashboard/Home -->
+<section id="dashboard" class="page">
+  <div class="section-title">Welcome Back, Olalekan!</div>
+  <div class="big-card" id="mainCard">
+    <div class="card-type">Visa</div>
+    <div class="card-number">**** **** **** 1234</div>
+    <div class="balance" id="mainBalance">$12,345.67</div>
+  </div>
+  <div class="send-receive">
+    <button id="gotoSend"><i class="fas fa-paper-plane"></i>Send Money</button>
+    <button id="gotoReceive"><i class="fas fa-arrow-down"></i>Receive Money</button>
+  </div>
+  <div class="section-title">Recent Transactions</div>
+  <div class="card"><i class="fas fa-arrow-up"></i>Paid $120 to John Doe<span>Mar 12</span></div>
+  <div class="card"><i class="fas fa-arrow-down"></i>Received $200 from Alice<span>Mar 11</span></div>
+</section>
+
+<!-- Send Money -->
+<section id="send" class="page">
+  <button class="back-btn" id="backFromSend">&larr; Back</button>
+  <div class="section-title">Send Money</div>
+  <input type="text" placeholder="Search contacts" id="contactSearch">
+  <div class="card contact-card"><i class="fas fa-user-circle" style="color:#FF4500;"></i> John Doe</div>
+  <div class="card contact-card"><i class="fas fa-user-circle" style="color:#FFA500;"></i> Alice Smith</div>
+  <div class="card contact-card"><i class="fas fa-user-circle" style="color:#FF8C00;"></i> Amazon</div>
+  <input type="number" placeholder="$0.00" style="font-size:1.5rem;font-weight:bold;margin-top:10px;" id="sendAmount">
+  <div class="suggested-amounts">
+    <button data-amount="0">$0</button>
+    <button data-amount="100">$100</button>
+    <button data-amount="200">$200</button>
+  </div>
+  <textarea placeholder="Add a note (optional)" id="sendNote"></textarea>
+  <button class="btn" id="gotoTransfer">Continue</button>
+</section>
+
+<!-- Transfer Details -->
+<section id="transfer" class="page">
+  <button class="back-btn" id="backFromTransfer">&larr; Back</button>
+  <div class="section-title">Transfer Details</div>
+  <div class="card"><strong>Payment Sent</strong></div>
+  <div class="card" id="transferAmount">Amount: $0.00</div>
+  <div class="card" id="transferRecipient">Recipient: -</div>
+  <div class="card" id="transferNote">Note: -</div>
+  <div class="card" id="transferFrom">Transfer From: Credit Card **** 1234</div>
+  <button class="btn" id="sendAgain">Send Again</button>
+  <button class="btn" id="downloadReceipt">Download Receipt</button>
+</section>
+
+<!-- Cards -->
+<section id="cards" class="page">
+  <div class="section-title">Your Cards</div>
+  <div class="big-card">
+    <div class="card-type">Visa</div>
+    <div class="card-number">**** **** **** 1234</div>
+    <div class="balance">$5,200</div>
+  </div>
+  <div class="section-title">Available Balance</div>
+  <div class="card">$5,200</div>
+  <div class="section-title">Card Information</div>
+  <div class="card">**** **** **** 1234</div>
+  <div class="section-title">Card Controls</div>
+  <div class="card">Manage Settings ></div>
+  <div class="section-title">Card Security</div>
+  <div class="card">Security Options</div>
+  <div class="section-title">Report Lost or Stolen</div>
+  <div class="card">Freeze or Replace Card</div>
+</section>
+
+<!-- Transactions -->
+<section id="transactions" class="page">
+  <div class="section-title">Transactions History</div>
+  <div class="card"><i class="fas fa-arrow-up"></i>Paid $120 to John Doe<span>Mar 12</span></div>
+  <div class="card"><i class="fas fa-arrow-down"></i>Received $200 from Alice<span>Mar 11</span></div>
+  <div class="card"><i class="fas fa-arrow-up"></i>Paid $75 to Amazon<span>Mar 10</span></div>
+  <div class="card"><i class="fas fa-arrow-down"></i>Salary $1,500<span>Mar 09</span></div>
+</section>
+
+<!-- More -->
+<section id="more" class="page">
+  <div class="section-title">Profile & Settings</div>
+  <div class="card"><i class="fas fa-user"></i> Olalekan Micheal</div>
+  <div class="card"><i class="fas fa-envelope"></i> olalekan@example.com</div>
+  <button class="btn" id="logoutBtn">Log Out</button>
+</section>
+
+<!-- Bottom nav -->
+<div class="bottom-nav" id="bottomNav" style="display:none;">
+  <button data-target="dashboard" class="active"><i class="fas fa-home"></i>Home</button>
+  <button data-target="cards"><i class="fas fa-wallet"></i>Cards</button>
+  <button data-target="transactions"><i class="fas fa-receipt"></i>Transactions</button>
+  <button data-target="more"><i class="fas fa-ellipsis-h"></i>More</button>
+</div>
+
+</div>
+
+<script>
+const pages=document.querySelectorAll('.page');
+const navButtons=document.querySelectorAll('.bottom-nav button');
+const bottomNav=document.getElementById('bottomNav');
+const toast=document.getElementById('toast');
+let currentBalance=12345.67;
+
+// Show page function
+function showPage(id){
+  pages.forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  navButtons.forEach(b=>b.classList.remove('active'));
+  if(id!=='login'){
+    bottomNav.style.display='flex';
+    if(document.querySelector(`.bottom-nav button[data-target="${id}"]`)) document.querySelector(`.bottom-nav button[data-target="${id}"]`).classList.add('active');
+  } else bottomNav.style.display='none';
+}
+
+// Nav clicks
+navButtons.forEach(btn=>{
+  btn.addEventListener('click',()=>showPage(btn.getAttribute('data-target')));
+});
+
+// Login
+document.getElementById('loginBtn').addEventListener('click',()=>{
+  showPage('dashboard');
+});
+
+// Logout
+document.getElementById('logoutBtn').addEventListener('click',()=>{
+  showPage('login');
+});
+
+// Back buttons
+document.getElementById('backFromSend').addEventListener('click',()=>showPage('dashboard'));
+document.getElementById('backFromTransfer').addEventListener('click',()=>showPage('dashboard'));
+
+// Send Money navigation
+document.getElementById('gotoSend').addEventListener('click',()=>showPage('send'));
+document.getElementById('gotoTransfer').addEventListener('click',()=>{
+  const amount=parseFloat(document.getElementById('sendAmount').value)||0;
+  const recipient=document.querySelector('.contact-card.selected')?.textContent.trim()||'-';
+  const note=document.getElementById('sendNote').value||'-';
+  currentBalance-=amount;
+  document.getElementById('mainBalance').textContent=`$${currentBalance.toFixed(2)}`;
+  document.getElementById('transferAmount').textContent=`Amount: $${amount.toFixed(2)}`;
+  document.getElementById('transferRecipient').textContent=`Recipient: ${recipient}`;
+  document.getElementById('transferNote').textContent=`Note: ${note}`;
+  showPage('transfer');
+  toast.style.display='block';
+  setTimeout(()=>toast.style.display='none',2000);
+});
+
+// Contact selection
+document.querySelectorAll('.contact-card').forEach(card=>{
+  card.addEventListener('click',()=>{
+    document.querySelectorAll('.contact-card').forEach(c=>c.classList.remove('selected'));
+    card.classList.add('selected');
+  });
+});
+
+// Suggested amounts
+document.querySelectorAll('.suggested-amounts button').forEach(btn=>{
+  btn.addEventListener('click',()=>document.getElementById('sendAmount').value=btn.dataset.amount);
+});
+
+// Theme toggle
+const themeToggle=document.getElementById('themeToggle');
+themeToggle.addEventListener('click',()=>{
+  const current=document.body.getAttribute('data-theme');
+  document.body.setAttribute('data-theme',current==='light'?'dark':'light');
+});
+</script>
+</body>
+</html>
